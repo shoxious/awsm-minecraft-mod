@@ -17,6 +17,12 @@ Fabric-Mod für Minecraft 26.3 mit lokaler Schnittstelle, über die Claude die S
 - Neue Abläufe erst beaufsichtigt testen; bei Automatik nichts Wertvolles mitnehmen.
 - Bei „stop“ sofort anhalten. Commits nur auf Nachfrage.
 
+## Skills
+- `.claude/skills/minecraft-einraeumen`: Inventar in die passenden Kisten räumen, Kisten sortieren, Sachen suchen.
+- `.claude/skills/minecraft-bauen`: Bauen über Baupläne (Dach, Räume, Farmen, Holz).
+
 ## Auf einem neuen Rechner
 1. Repo klonen, `./gradlew build`, JAR aus `build/libs/` in den `mods`-Ordner der Prism-Instanz 26.3.
+   Gradle braucht Java 25. Windows: `JAVA_HOME=$APPDATA/PrismLauncher/java/java-runtime-epsilon` (Prisms Java hat javac).
+   Feste Zuordnung: `docs/zuordnung-voll.json` nach `config/mcguide-zuordnung.json` kopieren.
 2. `./claude/setup.sh` ausführen, damit Claude Code die Erinnerungen kennt.
