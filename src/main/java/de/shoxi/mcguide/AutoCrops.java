@@ -5,17 +5,23 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
@@ -142,9 +148,15 @@ final class AutoCrops {
 		}
 		if (best == null) return false;
 		Block ground = mc.level.getBlockState(best.below()).getBlock();
+		// Mit der besten Hacke ernten (Glueck = mehr Ertrag), danach wieder das alte Item
+		Inventory inv = player.getInventory();
+		int old = inv.getSelectedSlot();
+		int hoe = hoeSlot(inv);
+		if (hoe >= 0) inv.setSelectedSlot(hoe);
 		if (mc.gameMode.startDestroyBlock(best, Direction.UP)) {
 			player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
 		}
+		if (hoe >= 0) inv.setSelectedSlot(old);
 		replants.add(new Replant(best, SEEDS.get(bestState.getBlock()), ground, ticks + 40));
 		cooldown = 2;
 		return true;
@@ -231,6 +243,29 @@ final class AutoCrops {
 		if (!SEEDS.containsKey(st.getBlock())) return false;
 		if (st.getBlock() instanceof CropBlock crop) return crop.isMaxAge(st);
 		return st.getValue(NetherWartBlock.AGE) >= NetherWartBlock.MAX_AGE;
+	}
+
+	/** Hacke in der Schnellleiste, hoechstes Glueck zuerst; fast kaputte werden geschont. -1 = keine. */
+	private static int hoeSlot(Inventory inv) {
+		int best = -1;
+		int bestScore = -1;
+		for (int i = 0; i < Inventory.getSelectionSize(); i++) {
+			ItemStack st = inv.getItem(i);
+			if (!st.is(ItemTags.HOES) || Helpers.nearlyBroken(st)) continue;
+			int score = fortune(st) * 2 + (i == inv.getSelectedSlot() ? 1 : 0);
+			if (score > bestScore) {
+				bestScore = score;
+				best = i;
+			}
+		}
+		return best;
+	}
+
+	private static int fortune(ItemStack st) {
+		for (Object2IntMap.Entry<Holder<Enchantment>> e : st.getEnchantments().entrySet()) {
+			if (e.getKey().is(Enchantments.FORTUNE)) return e.getIntValue();
+		}
+		return 0;
 	}
 
 	private static int hotbarSlot(Inventory inv, Item item) {
