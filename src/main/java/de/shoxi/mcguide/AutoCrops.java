@@ -5,6 +5,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
+import de.shoxi.mcguide.mixin.GameModeInvoker;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -148,15 +149,15 @@ final class AutoCrops {
 		}
 		if (best == null) return false;
 		Block ground = mc.level.getBlockState(best.below()).getBlock();
-		// Mit der besten Hacke ernten (Glueck = mehr Ertrag), danach wieder das alte Item
+		// Beste Hacke ausruesten (Glueck = mehr Ertrag) und in der Hand lassen
 		Inventory inv = player.getInventory();
-		int old = inv.getSelectedSlot();
 		int hoe = hoeSlot(inv);
 		if (hoe >= 0) inv.setSelectedSlot(hoe);
+		// startDestroyBlock schickt den Slot nicht mit, sonst bricht der Server mit dem alten Item ab
+		((GameModeInvoker) mc.gameMode).mcguide$syncSelectedSlot();
 		if (mc.gameMode.startDestroyBlock(best, Direction.UP)) {
 			player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
 		}
-		if (hoe >= 0) inv.setSelectedSlot(old);
 		replants.add(new Replant(best, SEEDS.get(bestState.getBlock()), ground, ticks + 40));
 		cooldown = 2;
 		return true;
