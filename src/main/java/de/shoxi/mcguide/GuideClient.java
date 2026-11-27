@@ -48,6 +48,8 @@ public class GuideClient implements ClientModInitializer {
 	private static KeyMapping lightKey;
 	private static KeyMapping endMapKey;
 	private static KeyMapping terrainKey;
+	private static KeyMapping routeKey;
+	private static KeyMapping routePointKey;
 
 	/** Letzter Stand vom Server; synced = Server hat den Guide-Mod. */
 	static final Set<String> done = new HashSet<>();
@@ -77,6 +79,8 @@ public class GuideClient implements ClientModInitializer {
 		feedKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcguide.feed", InputConstants.KEY_F12, category));
 		sortKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcguide.sort", InputConstants.KEY_V, category));
 		terrainKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcguide.terrain", InputConstants.UNKNOWN.getValue(), category));
+		routeKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcguide.route", InputConstants.UNKNOWN.getValue(), category));
+		routePointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcguide.routepoint", InputConstants.UNKNOWN.getValue(), category));
 		TerrainBrush.register();
 		ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
 			if (screen instanceof AbstractContainerScreen<?> acs) {
@@ -106,6 +110,7 @@ public class GuideClient implements ClientModInitializer {
 			synced = false;
 			TreeFeller.cancel();
 			Terrain.cancel();
+			FarmRoute.stop(client, null);
 			Helpers.reset();
 			AutoFeed.reset();
 			done.clear();
@@ -139,6 +144,12 @@ public class GuideClient implements ClientModInitializer {
 			while (feedKey.consumeClick()) {
 				if (mc.player != null) AutoFeed.toggle(mc);
 			}
+			while (routeKey.consumeClick()) {
+				if (mc.player != null) FarmRoute.toggle(mc);
+			}
+			while (routePointKey.consumeClick()) {
+				if (mc.player != null) FarmRoute.addPoint(mc);
+			}
 			while (terrainKey.consumeClick()) {
 				if (mc.player != null) TerrainBrush.toggle(mc);
 			}
@@ -163,6 +174,7 @@ public class GuideClient implements ClientModInitializer {
 			TreeFeller.tick(mc);
 			Terrain.tick(mc);
 			AutoCrops.tick(mc);
+			FarmRoute.tick(mc);
 			// solange der Server nicht geantwortet hat, alle 2 Sekunden erneut melden
 			if (mc.player != null && !synced && ++helloTicks % 40 == 0) hello();
 		});
@@ -203,6 +215,28 @@ public class GuideClient implements ClientModInitializer {
 				}))
 				.then(ClientCommands.literal("aus").executes(c -> {
 					AutoCrops.setEnabled(Minecraft.getInstance(), false);
+					return 1;
+				}))));
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> dispatcher.register(
+			ClientCommands.literal("rundgang")
+				.executes(c -> {
+					FarmRoute.print(Minecraft.getInstance());
+					return 1;
+				})
+				.then(ClientCommands.literal("punkt").executes(c -> {
+					FarmRoute.addPoint(Minecraft.getInstance());
+					return 1;
+				}))
+				.then(ClientCommands.literal("start").executes(c -> {
+					FarmRoute.start(Minecraft.getInstance());
+					return 1;
+				}))
+				.then(ClientCommands.literal("stop").executes(c -> {
+					FarmRoute.stop(Minecraft.getInstance(), "Rundgang gestoppt");
+					return 1;
+				}))
+				.then(ClientCommands.literal("loeschen").executes(c -> {
+					FarmRoute.clear(Minecraft.getInstance());
 					return 1;
 				}))));
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> dispatcher.register(

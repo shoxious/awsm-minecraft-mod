@@ -42,6 +42,8 @@ public final class GuideState {
 	public boolean torchOutdoor = false;
 	public boolean lightOverlay = false;
 	public boolean boneMeal = true;
+	/** Rundgang-Punkte als {x, y, z}. */
+	public java.util.List<int[]> route = new java.util.ArrayList<>();
 
 	private static final Gson GSON = new Gson();
 	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("mcguide.json");

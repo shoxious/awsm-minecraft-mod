@@ -55,6 +55,13 @@ final class AutoCrops {
 	private static boolean warnedBone;
 	/** Leisten-Platz, in dem zuletzt Knochenmehl lag (dorthin wird nachgefuellt). */
 	private static int boneSlot = -1;
+	/** Tick der letzten Ernte bzw. Pflanzung (fuer den Rundgang: so lange stehen bleiben). */
+	private static int lastWork = -100;
+
+	/** Erntet oder pflanzt gerade (bzw. wartet auf die Server-Bestaetigung zum Nachpflanzen). */
+	static boolean busy() {
+		return GuideClient.settings.autoCrops && (!replants.isEmpty() || ticks - lastWork < 8);
+	}
 
 	static void toggle(Minecraft mc) {
 		setEnabled(mc, !GuideClient.settings.autoCrops);
@@ -119,6 +126,7 @@ final class AutoCrops {
 				player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
 			}
 			inv.setSelectedSlot(old);
+			lastWork = ticks;
 			return true;
 		}
 		return false;
@@ -159,6 +167,7 @@ final class AutoCrops {
 			player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
 		}
 		replants.add(new Replant(best, SEEDS.get(bestState.getBlock()), ground, ticks + 40));
+		lastWork = ticks;
 		cooldown = 2;
 		return true;
 	}

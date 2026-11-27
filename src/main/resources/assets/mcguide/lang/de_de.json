@@ -13,5 +13,7 @@
   "key.mcguide.feed": "Auto-Füttern an/aus",
   "key.mcguide.endmap": "End-Karte (Elytra)",
   "key.mcguide.light": "Licht-Anzeige",
+  "key.mcguide.route": "Rundgang start/stop",
+  "key.mcguide.routepoint": "Rundgang: Punkt setzen",
   "key.mcguide.terrain": "Gelände-Pinsel an/aus"
 }

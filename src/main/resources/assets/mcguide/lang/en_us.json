@@ -13,5 +13,7 @@
   "key.mcguide.feed": "Toggle auto feed",
   "key.mcguide.endmap": "End map (elytra)",
   "key.mcguide.light": "Light level overlay",
+  "key.mcguide.route": "Farm route start/stop",
+  "key.mcguide.routepoint": "Farm route: add point",
   "key.mcguide.terrain": "Terrain brush on/off"
 }
