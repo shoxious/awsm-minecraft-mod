@@ -157,10 +157,22 @@ final class AutoCrops {
 		}
 		if (best == null) return false;
 		Block ground = mc.level.getBlockState(best.below()).getBlock();
-		// Beste Hacke ausruesten (Glueck = mehr Ertrag) und in der Hand lassen
+		// Nur mit Hacke ernten: fehlt sie in der Leiste, eine aus dem Inventar holen; gar keine mehr = Schluss
 		Inventory inv = player.getInventory();
 		int hoe = hoeSlot(inv);
-		if (hoe >= 0) inv.setSelectedSlot(hoe);
+		if (hoe < 0) {
+			if (!fetchHoe(mc, player)) {
+				setEnabled(mc, false);
+				FarmRoute.stop(mc, null);
+				player.sendOverlayMessage(Component.literal("Auto-Ernte aus: keine Hacke mehr im Inventar").withStyle(ChatFormatting.YELLOW));
+				return true;
+			}
+			lastWork = ticks;
+			cooldown = 4;
+			return true;
+		}
+		// Beste Hacke ausruesten (Glueck = mehr Ertrag) und in der Hand lassen
+		inv.setSelectedSlot(hoe);
 		// startDestroyBlock schickt den Slot nicht mit, sonst bricht der Server mit dem alten Item ab
 		((GameModeInvoker) mc.gameMode).mcguide$syncSelectedSlot();
 		if (mc.gameMode.startDestroyBlock(best, Direction.UP)) {
@@ -255,13 +267,13 @@ final class AutoCrops {
 		return st.getValue(NetherWartBlock.AGE) >= NetherWartBlock.MAX_AGE;
 	}
 
-	/** Hacke in der Schnellleiste, hoechstes Glueck zuerst; fast kaputte werden geschont. -1 = keine. */
+	/** Hacke in der Schnellleiste, hoechstes Glueck zuerst. -1 = keine. (Ernten nutzt die Hacke nicht ab.) */
 	private static int hoeSlot(Inventory inv) {
 		int best = -1;
 		int bestScore = -1;
 		for (int i = 0; i < Inventory.getSelectionSize(); i++) {
 			ItemStack st = inv.getItem(i);
-			if (!st.is(ItemTags.HOES) || Helpers.nearlyBroken(st)) continue;
+			if (!st.is(ItemTags.HOES)) continue;
 			int score = fortune(st) * 2 + (i == inv.getSelectedSlot() ? 1 : 0);
 			if (score > bestScore) {
 				bestScore = score;
@@ -269,6 +281,38 @@ final class AutoCrops {
 			}
 		}
 		return best;
+	}
+
+	/**
+	 * Beste Hacke aus dem Hauptinventar per Tausch-Klick in die Leiste holen: in einen freien Platz,
+	 * sonst auf einen Platz ohne Saatgut/Knochenmehl. false = keine Hacke im Inventar.
+	 */
+	private static boolean fetchHoe(Minecraft mc, LocalPlayer player) {
+		Inventory inv = player.getInventory();
+		int from = -1;
+		int bestFortune = -1;
+		for (int i = Inventory.getSelectionSize(); i < 36; i++) {
+			ItemStack st = inv.getItem(i);
+			if (st.is(ItemTags.HOES) && fortune(st) > bestFortune) {
+				bestFortune = fortune(st);
+				from = i;
+			}
+		}
+		if (from < 0) return false;
+		if (player.containerMenu != player.inventoryMenu) return true; // spaeter nochmal versuchen
+		int to = -1;
+		for (int i = 0; i < Inventory.getSelectionSize() && to < 0; i++) {
+			if (inv.getItem(i).isEmpty()) to = i;
+		}
+		for (int i = 0; i < Inventory.getSelectionSize() && to < 0; i++) {
+			ItemStack st = inv.getItem(i);
+			if (!st.is(Items.BONE_MEAL) && !SEEDS.containsValue(st.getItem())) to = i;
+		}
+		if (to < 0) to = inv.getSelectedSlot();
+		// Im Inventar-Menue haben die Hauptinventar-Plaetze 9..35 dieselben Nummern
+		mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, from, to, ContainerInput.SWAP, player);
+		player.sendOverlayMessage(Component.literal("Auto-Ernte: Hacke aus dem Inventar geholt").withStyle(ChatFormatting.GREEN));
+		return true;
 	}
 
 	private static int fortune(ItemStack st) {

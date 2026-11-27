@@ -10,7 +10,7 @@ Fabric-Mod für Minecraft **26.3** (Mod-ID `mcguide`). Ein Sammelsurium an Helfe
 |---|---|
 | **J** | Helfer-Menü: alle Funktionen an/aus (auch `/helfer`) |
 | F6 | Kisten-Finder: Truhen, Fässer, Shulker, Spawner, Tresore durch Wände |
-| F7 | Auto-Ernte: reife Feldfrüchte ernten (mit der besten Hacke aus der Schnellleiste), neu pflanzen, Knochenmehl inkl. Nachfüllen |
+| F7 | Auto-Ernte: reife Feldfrüchte ernten (nur mit Hacke: beste aus der Schnellleiste, sonst aus dem Inventar geholt; ohne Hacke schaltet sie sich ab), neu pflanzen, Knochenmehl inkl. Nachfüllen |
 | F8 | Erz-Finder (`/erze`, `/erze 32`, `/erze alle`) |
 | F9 | Guide (nur mit Mod auf dem Server) |
 | F10 | Mobs markieren (Leuchtumriss) |
