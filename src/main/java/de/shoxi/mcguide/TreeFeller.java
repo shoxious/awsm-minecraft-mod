@@ -175,15 +175,6 @@ final class TreeFeller {
 			current = null;
 			return;
 		}
-		ItemStack axe = player.getMainHandItem();
-		if (!axe.is(tool)) {
-			stop(player, (ore ? "Abbau" : "Fällen") + " abgebrochen (" + (ore ? "keine Spitzhacke" : "keine Axt") + " in der Hand)");
-			return;
-		}
-		if (axe.isDamageableItem() && axe.getMaxDamage() - axe.getDamageValue() <= 3) {
-			stop(player, (ore ? "Abbau" : "Fällen") + " abgebrochen (Werkzeug fast kaputt)");
-			return;
-		}
 		logs.removeIf(p -> !match.test(mc.level.getBlockState(p)));
 		if (logs.isEmpty()) {
 			current = null;
@@ -191,6 +182,13 @@ final class TreeFeller {
 			player.sendOverlayMessage(Component.literal(ore ? "Ader abgebaut" : "Baum gefällt").withStyle(ChatFormatting.GREEN));
 			return;
 		}
+		// Werkzeug kaputt/fast kaputt oder nicht in der Hand: naechstes aus Leiste oder Inventar nehmen
+		BlockState sample = mc.level.getBlockState(logs.getFirst());
+		if (Helpers.equipTool(mc, player, st -> st.is(tool), st -> st.getDestroySpeed(sample)) < 0) {
+			stop(player, (ore ? "Abbau" : "Fällen") + " gestoppt: " + (ore ? "keine Spitzhacke" : "keine Axt") + " mehr im Inventar");
+			return;
+		}
+		ItemStack axe = player.getMainHandItem();
 		if (current == null || !logs.contains(current) || !player.isWithinBlockInteractionRange(current, 0.0)) {
 			current = nearestReachable(player);
 		}

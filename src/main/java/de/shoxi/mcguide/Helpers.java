@@ -1,6 +1,8 @@
 package de.shoxi.mcguide;
 
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -13,6 +15,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -62,6 +65,72 @@ final class Helpers {
 		return st.isDamageableItem() && st.getMaxDamage() - st.getDamageValue() <= 3;
 	}
 
+	/**
+	 * Bestes passendes, nicht fast kaputtes Werkzeug in die Hand: zuerst aus der Schnellleiste,
+	 * sonst per Tausch aus dem Inventar (auf den Platz des alten Werkzeugs bzw. einen freien Platz).
+	 * Liefert den Leisten-Platz oder -1, wenn keins mehr da ist.
+	 */
+	static int equipTool(Minecraft mc, LocalPlayer player, Predicate<ItemStack> ok, ToDoubleFunction<ItemStack> score) {
+		Inventory inv = player.getInventory();
+		int best = -1;
+		double bestScore = Double.NEGATIVE_INFINITY;
+		for (int i = 0; i < Inventory.getSelectionSize(); i++) {
+			ItemStack st = inv.getItem(i);
+			if (st.isEmpty() || !ok.test(st) || nearlyBroken(st)) continue;
+			double sc = score.applyAsDouble(st) + (i == inv.getSelectedSlot() ? 0.001 : 0);
+			if (sc > bestScore) {
+				bestScore = sc;
+				best = i;
+			}
+		}
+		if (best >= 0) {
+			if (best != inv.getSelectedSlot()) inv.setSelectedSlot(best);
+			return best;
+		}
+		int from = bestInInventory(inv, ok, score);
+		if (from < 0) return -1;
+		// Ziel: Platz in der Hand, wenn dort das alte (kaputte) Werkzeug lag oder er leer ist, sonst freier Platz
+		ItemStack hand = inv.getSelectedItem();
+		int to = hand.isEmpty() || ok.test(hand) ? inv.getSelectedSlot() : emptyHotbarSlot(inv);
+		if (to < 0) to = inv.getSelectedSlot();
+		if (!pullToHotbar(mc, player, from, to)) return -1;
+		inv.setSelectedSlot(to);
+		return to;
+	}
+
+	/** Bester passender Platz im Hauptinventar (9..35), -1 = keiner. */
+	static int bestInInventory(Inventory inv, Predicate<ItemStack> ok, ToDoubleFunction<ItemStack> score) {
+		int from = -1;
+		double bestScore = Double.NEGATIVE_INFINITY;
+		for (int i = Inventory.getSelectionSize(); i < 36; i++) {
+			ItemStack st = inv.getItem(i);
+			if (st.isEmpty() || !ok.test(st) || nearlyBroken(st)) continue;
+			double sc = score.applyAsDouble(st);
+			if (sc > bestScore) {
+				bestScore = sc;
+				from = i;
+			}
+		}
+		return from;
+	}
+
+	static int emptyHotbarSlot(Inventory inv) {
+		for (int i = 0; i < Inventory.getSelectionSize(); i++) {
+			if (inv.getItem(i).isEmpty()) return i;
+		}
+		return -1;
+	}
+
+	/** Tauscht Inventar-Platz from (9..35) mit Leisten-Platz to; nur ohne offenes Menue. */
+	static boolean pullToHotbar(Minecraft mc, LocalPlayer player, int from, int to) {
+		if (player.containerMenu != player.inventoryMenu) return false;
+		String name = player.getInventory().getItem(from).getHoverName().getString();
+		// Im Inventar-Menue haben die Hauptinventar-Plaetze 9..35 dieselben Nummern
+		mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, from, to, ContainerInput.SWAP, player);
+		player.sendOverlayMessage(Component.literal(name + " aus dem Inventar geholt").withStyle(ChatFormatting.GREEN));
+		return true;
+	}
+
 	private static void autoTool(Minecraft mc, LocalPlayer player) {
 		if (!mc.options.keyAttack.isDown() || player.getAbilities().instabuild) return;
 		if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
@@ -77,6 +146,19 @@ final class Helpers {
 			if (sc > bestScore) {
 				bestScore = sc;
 				best = i;
+			}
+		}
+		// Nichts Brauchbares in der Leiste (z.B. Werkzeug kaputt): passendes aus dem Inventar holen
+		boolean useless = bestScore <= 1f || state.requiresCorrectToolForDrops() && bestScore < 1000f;
+		if (useless) {
+			float floor = bestScore;
+			int from = bestInInventory(inv, st -> score(st, state) > Math.max(floor, 1f), st -> score(st, state));
+			if (from >= 0) {
+				ItemStack hand = inv.getSelectedItem();
+				int to = hand.isEmpty() || hand.isDamageableItem() ? inv.getSelectedSlot() : emptyHotbarSlot(inv);
+				if (to < 0) to = inv.getSelectedSlot();
+				if (pullToHotbar(mc, player, from, to)) inv.setSelectedSlot(to);
+				return;
 			}
 		}
 		if (best != inv.getSelectedSlot()) inv.setSelectedSlot(best);

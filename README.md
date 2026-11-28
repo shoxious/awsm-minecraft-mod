@@ -25,6 +25,7 @@ Außerdem automatisch bzw. im Menü schaltbar:
 
 - **Rundgang:** Punkte aufzeichnen (`/rundgang punkt`, mind. 2), `/rundgang start` läuft sie in einer Schleife ab und bleibt stehen, solange die Auto-Ernte arbeitet. Stopp mit `/rundgang stop` oder S/A/D drücken; `/rundgang loeschen` entfernt die Punkte. Tasten dafür lassen sich in den Steuerungs-Einstellungen belegen.
 - **Auto-Fäller / Ader-Abbau:** Schleichen + Axt fällt den ganzen Baum (mit Setzling), Schleichen + Spitzhacke baut die ganze Erzader ab
+- **Werkzeug nachholen:** Ist das Werkzeug kaputt oder fehlt in der Schnellleiste, holen Auto-Werkzeug, Fällen und Ader-Abbau das nächste passende aus dem Inventar (Auto-Füttern genauso das Futter)
 - **Auto-Werkzeug, Auto-Essen, Auto-Fackel** (`/fackeln draussen` für die Oberfläche), **Werkzeug-Warnung**
 - **Verzauberungs-Tipps:** Infobox neben dem Inventar mit den besten Verzauberungen für das Teil unter der Maus
 - **Bastion-Finder:** setzt im Nether automatisch Wegpunkte an Bastionen

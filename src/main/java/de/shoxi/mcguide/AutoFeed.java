@@ -60,6 +60,13 @@ final class AutoFeed {
 			if (t != null && ticks - t < RETRY_TICKS) continue;
 			int slot = foodSlot(inv, a);
 			if (slot < 0) {
+				// Futter aus dem Inventar in einen freien Leisten-Platz holen
+				int from = Helpers.bestInInventory(inv, a::isFood, st -> st.getCount());
+				int to = Helpers.emptyHotbarSlot(inv);
+				if (from >= 0 && to >= 0 && Helpers.pullToHotbar(mc, player, from, to)) {
+					cooldown = 4;
+					return;
+				}
 				anyFoodNeeded = true;
 				continue;
 			}
